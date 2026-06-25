@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="MagicEightBallApp.ApiService/MagicEightBallApp.ApiService.csproj" />
+  <Project Path="MagicEightBallApp.AppHost/MagicEightBallApp.AppHost.csproj" />
+  <Project Path="MagicEightBallApp.ServiceDefaults/MagicEightBallApp.ServiceDefaults.csproj" />
+</Solution>
