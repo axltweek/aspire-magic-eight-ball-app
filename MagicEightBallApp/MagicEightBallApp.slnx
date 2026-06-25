@@ -2,4 +2,5 @@
   <Project Path="MagicEightBallApp.ApiService/MagicEightBallApp.ApiService.csproj" />
   <Project Path="MagicEightBallApp.AppHost/MagicEightBallApp.AppHost.csproj" />
   <Project Path="MagicEightBallApp.ServiceDefaults/MagicEightBallApp.ServiceDefaults.csproj" />
+  <Project Path="MagicEightBallCore/MagicEightBallCore.csproj" Id="72c00512-846e-4b85-916d-18e574d80734" />
 </Solution>

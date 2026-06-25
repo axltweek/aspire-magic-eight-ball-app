@@ -8,10 +8,14 @@
 
   <ItemGroup>
     <ProjectReference Include="..\MagicEightBallApp.ServiceDefaults\MagicEightBallApp.ServiceDefaults.csproj" />
+    <ProjectReference Include="..\MagicEightBallCore\MagicEightBallCore.csproj" />
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="FastEndpoints" Version="8.2.0" />
+    <PackageReference Include="FastEndpoints.Swagger" Version="8.2.0" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.9" />
+    <PackageReference Include="Scalar.AspNetCore" Version="2.16.5" />
   </ItemGroup>
 
 </Project>
