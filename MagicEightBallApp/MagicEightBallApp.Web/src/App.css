@@ -1,0 +1,175 @@
+.stage {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 40px;
+  background: radial-gradient(circle at 50% 28%, #7f0fd4 0%, #06070b 70%);
+  color: #e7e7ea;
+  font-family: "Tourney", system-ui, sans-serif;
+}
+
+.title {
+  margin: 0;
+  font-size: 40px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  color: #c4c5cf;
+  text-shadow: 0 0 18px rgba(91, 140, 255, 0.25);
+}
+
+/* ---- the ball ---------------------------------------------------------- */
+.ball {
+  position: relative;
+  width: 420px;
+  height: 420px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 33% 27%, #52525c 0%, #1b1b21 43%, #050507 100%);
+  box-shadow:
+    inset 0 -44px 80px rgba(0, 0, 0, 0.7),
+    inset 0 26px 56px rgba(255, 255, 255, 0.06),
+    0 36px 72px rgba(0, 0, 0, 0.6);
+}
+
+.ball.shaking {
+  animation: shake 0.5s ease-in-out infinite;
+}
+
+/* ---- white disc; the "8" rotates 90deg each ask (reads as infinity) ---- */
+.logo {
+  position: absolute;
+  top: 38px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 32%, #ffffff, #d6d6d6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: inset 0 -6px 14px rgba(0, 0, 0, 0.25), 0 4px 12px rgba(0, 0, 0, 0.4);
+  z-index: 2;
+}
+
+.glyph {
+  display: inline-block;
+  font-size: 60px;
+  font-weight: 800;
+  color: #0a0a0a;
+  line-height: 1;
+  transition: transform 0.55s ease;
+}
+
+.glyph.spun { transform: rotate(90deg); }
+
+/* ---- answer window: rounded glassy triangle (SVG), below the logo ------ */
+.window {
+  --glow: #5b8cff;
+  position: absolute;
+  top: 60%;                 /* moved down so the triangle clears the disc */
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 290px;
+  height: 290px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.triangle {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  opacity: 0.22;
+  filter: grayscale(0.7) brightness(0.7);
+  transition: opacity 0.4s ease, filter 0.4s ease;
+}
+
+.tri-shape {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.answer {
+  position: relative;       /* sits above the SVG */
+  z-index: 1;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 27% 16% 0;       /* top padding for breathing room */
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  color: #dfe6ff;
+  overflow-wrap: break-word;
+}
+
+/* revealed: light up + soft glow coloured by prediction kind */
+.window.revealed .triangle {
+  opacity: 1;
+  filter: drop-shadow(0 0 20px var(--glow));
+  animation: reveal 0.4s ease;
+}
+
+/* shine swept across the text, tinted by the prediction kind */
+.window.revealed .answer {
+  background: linear-gradient(110deg, #cdd6f5 42%, var(--glow) 50%, #cdd6f5 58%);
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  animation: textShine 2.4s linear infinite;
+}
+
+.kind-affirmative { --glow: #34d399; }
+.kind-neutral     { --glow: #fbbf24; }
+.kind-negative    { --glow: #fb7185; }
+
+/* ---- ask button -------------------------------------------------------- */
+.ask {
+  padding: 14px 34px;
+  font-family: "Tourney", system-ui, sans-serif;
+  font-size: 18px;
+  font-weight: 600;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: linear-gradient(180deg, #2a2c3a, #181922);
+  color: #eef0f6;
+  cursor: pointer;
+  transition: box-shadow 0.2s ease, border-color 0.2s ease, transform 0.1s ease;
+}
+
+.ask:hover:not(:disabled) {
+  border-color: rgba(91, 140, 255, 0.6);
+  box-shadow: 0 0 20px rgba(91, 140, 255, 0.35);
+}
+
+.ask:active:not(:disabled) { transform: translateY(1px); }
+.ask:disabled { opacity: 0.6; cursor: default; }
+
+/* ---- keyframes --------------------------------------------------------- */
+@keyframes shake {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  20% { transform: translate(4px, -3px) rotate(2deg); }
+  40% { transform: translate(-6px, 3px) rotate(-3deg); }
+  60% { transform: translate(6px, -2px) rotate(3deg); }
+  80% { transform: translate(-4px, 3px) rotate(-2deg); }
+}
+
+@keyframes reveal {
+  from { opacity: 0.15; transform: scale(0.85); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+@keyframes textShine {
+  0%   { background-position: 200% 0; }
+  100% { background-position: -60% 0; }
+}
