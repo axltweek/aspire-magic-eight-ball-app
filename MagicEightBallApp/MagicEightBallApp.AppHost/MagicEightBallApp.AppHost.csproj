@@ -20,4 +20,14 @@
     <PackageReference Include="Aspire.Hosting.JavaScript" Version="13.4.6" />
   </ItemGroup>
 
+  <!-- Build the custom Linux base image (linux-base:latest) before this project
+       builds, so the edge gateway's Dockerfile can build FROM it. Building the
+       AppHost is what 'aspire run/publish/deploy' do, so this covers them all.
+       The script no-ops if the image already exists. Windows-only, and skipped
+       during VS design-time builds so IntelliSense doesn't shell out to docker. -->
+  <Target Name="EnsureLinuxBaseImage" BeforeTargets="Build"
+          Condition="'$(OS)' == 'Windows_NT' AND '$(DesignTimeBuild)' != 'true'">
+    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\..\build-base.ps1&quot;" />
+  </Target>
+
 </Project>

@@ -1,0 +1,45 @@
+# Starship prompt config for the Linux sandbox.
+# Kept readable WITHOUT a Nerd Font (uses plain text symbols), so it looks
+# fine in a default Windows Terminal. Install a Nerd Font on the Windows host
+# if you want fancier icons, then you can re-enable glyphs below.
+
+# Wait a bit for slow commands, two-line prompt for breathing room.
+add_newline = true
+command_timeout = 1000
+
+format = """
+[┌](bold green)$username$hostname$directory$git_branch$git_status
+[└─](bold green)$character """
+
+[username]
+show_always = true
+style_user = "bold green"
+format = "[$user](  $style)"
+
+[hostname]
+ssh_only = false
+style = "bold green"
+format = "[@sandbox]($style) "
+
+[directory]
+style = "bold blue"
+truncation_length = 5
+truncate_to_repo = false
+read_only = " [ro]"
+
+[git_branch]
+symbol = "git:"
+style = "bold purple"
+format = "[$symbol$branch]($style) "
+
+[git_status]
+style = "bold yellow"
+
+[character]
+success_symbol = "[\\$](bold green)"
+error_symbol = "[\\$](bold red)"
+
+# Keep the prompt fast & uncluttered: only show language modules when relevant.
+[python]
+format = "[py $version]($style) "
+style = "bold yellow"

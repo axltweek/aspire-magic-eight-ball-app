@@ -1,0 +1,37 @@
+# Single public entry. Rendered at container start by envsubst, then nginx runs.
+# ${PORT} ${WEB_HTTP} ${APISERVICE_HTTP} come from Aspire (injected via the
+# gateway's references). nginx runtime vars ($host, $uri, ...) are left as-is.
+server {
+    listen ${PORT};
+    server_name _;
+
+    # Glances web monitor (runs in this container; url_prefix=/monitor).
+    # proxy_pass without a path preserves the /monitor* URI as-is.
+    location /monitor {
+        proxy_pass http://127.0.0.1:61208;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade           $http_upgrade;
+        proxy_set_header Connection        "upgrade";
+        proxy_set_header Host              $http_host;
+        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    # Everything except /api -> the web container (it serves the React build)
+    location / {
+        proxy_pass ${WEB_HTTP};
+        proxy_set_header Host              $http_host;
+        proxy_set_header X-Real-IP         $remote_addr;
+        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    # /api -> the API service (strip the /api prefix, like the dev Vite proxy)
+    location /api/ {
+        proxy_pass ${APISERVICE_HTTP}/;
+        proxy_set_header Host              $http_host;
+        proxy_set_header X-Real-IP         $remote_addr;
+        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}

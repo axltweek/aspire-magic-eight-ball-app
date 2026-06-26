@@ -1,0 +1,66 @@
+# ~/.bashrc for the Linux sandbox
+# Native shell coloring + bash-completion + starship prompt.
+# No command-replacement tools here on purpose: plain ls/cat/grep/find.
+
+# --- behave like an interactive shell, bail out if not ---------------------
+case $- in
+    *i*) ;;
+      *) return;;
+esac
+
+# --- history (also persisted to host if you mount ~/.bash_history) ---------
+HISTSIZE=5000
+HISTFILESIZE=10000
+HISTCONTROL=ignoreboth          # no dupes, no commands starting with space
+shopt -s histappend             # append instead of overwrite
+shopt -s checkwinsize           # keep $LINES/$COLUMNS correct after resize
+
+# --- native colors ---------------------------------------------------------
+# Colorized ls via dircolors (built in, no extra tools)
+if command -v dircolors >/dev/null 2>&1; then
+    eval "$(dircolors -b)"
+fi
+
+# Color aliases over the *built-in* commands (not replacements)
+alias ls='ls --color=auto'
+alias ll='ls -alhF --color=auto'
+alias la='ls -A --color=auto'
+alias l='ls -CF --color=auto'
+alias grep='grep --color=auto'
+alias fgrep='fgrep --color=auto'
+alias egrep='egrep --color=auto'
+alias diff='diff --color=auto'
+alias ip='ip --color=auto'
+
+# less / man with color
+export LESS='-R'
+export PAGER='less'
+
+# --- bash completion -------------------------------------------------------
+if ! shopt -oq posix; then
+    if [ -f /usr/share/bash-completion/bash_completion ]; then
+        . /usr/share/bash-completion/bash_completion
+    elif [ -f /etc/bash_completion ]; then
+        . /etc/bash_completion
+    fi
+fi
+
+# --- starship prompt -------------------------------------------------------
+# Replaces the default PS1 with a colorful, context-aware prompt.
+if command -v starship >/dev/null 2>&1; then
+    eval "$(starship init bash)"
+else
+    # Fallback colored prompt if starship is missing
+    PS1='\[\e[1;32m\]\u@sandbox\[\e[0m\]:\[\e[1;34m\]\w\[\e[0m\]\$ '
+fi
+
+# --- quality-of-life --------------------------------------------------------
+export EDITOR=nano
+cd /root/workspace 2>/dev/null || true
+
+# Friendly first-run hint
+if [ -f /root/workspace/README.md ] && [ -z "$SANDBOX_WELCOMED" ]; then
+    export SANDBOX_WELCOMED=1
+    echo "Linux sandbox ready. Your scripts live in ~/workspace (mounted from Windows)."
+    echo "Runtime artifacts (FIFOs, sockets) -> use ~/scratch or /tmp. See README.md."
+fi
