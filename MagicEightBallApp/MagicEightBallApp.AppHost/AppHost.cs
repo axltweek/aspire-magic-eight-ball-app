@@ -1,9 +1,5 @@
 var builder = DistributedApplication.CreateBuilder(args);
 
-// Compute environment for publishing: makes `aspire publish` emit a
-// docker-compose.yaml (+ .env) built from the resources below.
-builder.AddDockerComposeEnvironment("env");
-
 // ---- ports: single source of truth -------------------------------------
 // render-config.ps1 substitutes these same values into the *.yaml configs from
 // ports.env; here the AppHost reads that same file so its endpoint ports match
@@ -15,6 +11,25 @@ var ports = File.ReadAllLines(
     .Select(l => l.Split('=', 2))
     .ToDictionary(p => p[0].Trim(), p => int.Parse(p[1].Trim()));
 int Port(string key) => ports[key];
+
+// Compute environment for publishing: makes `aspire publish` emit a
+// docker-compose.yaml (+ .env) from the resources below. The Compose publisher
+// points every app's OTLP endpoint at its bundled dashboard (dotnet/aspire#11298);
+// ConfigureComposeFile repoints them back to our collector -- in-process, only
+// when publishing -- so a single `aspire deploy` yields a correct stack.
+builder.AddDockerComposeEnvironment("env")
+    .WithDashboard(enabled: false)
+    .ConfigureComposeFile(file =>
+    {
+        var collectorEndpoint = $"http://otel-collector:{Port("OTEL_OTLP_GRPC_PORT")}";
+        foreach (var service in file.Services.Values)
+        {
+            if (service.Environment?.ContainsKey("OTEL_EXPORTER_OTLP_ENDPOINT") == true)
+            {
+                service.Environment["OTEL_EXPORTER_OTLP_ENDPOINT"] = collectorEndpoint;
+            }
+        }
+    });
 
 // ---- Observability ------------------------------------------------------
 // Tempo: trace store (OTLP in on 4317, query API on 3200).
@@ -47,9 +62,10 @@ var collector = builder.AddContainer("otel-collector", "otel/opentelemetry-colle
 
 var apiService = builder.AddProject<Projects.MagicEightBallApp_ApiService>("apiservice")
     .WithHttpHealthCheck("/health")
-    // Route the app's OpenTelemetry to our collector (Aspire resolves the right
-    // address for dev vs deployed). NB: Aspire also points OTLP at its dev
-    // dashboard by default -- watch the collector logs to confirm data arrives.
+    // Route the app's OpenTelemetry to our collector. This wins in dev; at
+    // publish time the Compose environment overrides it with its bundled
+    // dashboard (dotnet/aspire#11298), which the ConfigureComposeFile hook above
+    // repoints back to the collector.
     .WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", collector.GetEndpoint("otlp-grpc"))
     .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", "grpc");
 
