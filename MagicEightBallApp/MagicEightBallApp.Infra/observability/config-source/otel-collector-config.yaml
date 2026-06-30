@@ -1,5 +1,6 @@
-# Ingest point for the app's telemetry. The .NET API sends OTLP here
-# (OTEL_EXPORTER_OTLP_ENDPOINT -> http://otel-collector:4317, set in the AppHost).
+# SOURCE config for the OTel Collector. Port-bearing fields are DEFAULTS;
+# render-config.ps1 overrides them from ports.env (single source of truth) and
+# writes the result to ../generated/. Edit structure / non-port content here.
 receivers:
   otlp:
     protocols:
@@ -7,26 +8,19 @@ receivers:
         endpoint: 0.0.0.0:4317
       http:
         endpoint: 0.0.0.0:4318
-
 processors:
   batch: {}
-
 exporters:
-  # Metrics -> Prometheus scrapes :8889
   prometheus:
     endpoint: 0.0.0.0:8889
-  # Traces -> Tempo (OTLP/gRPC)
   otlp/tempo:
     endpoint: tempo:4317
     tls:
       insecure: true
-  # Logs -> Loki's native OTLP endpoint
   otlphttp/loki:
     logs_endpoint: http://loki:3100/otlp/v1/logs
-  # Stdout for quick "is it arriving?" checks
   debug:
     verbosity: detailed
-
 service:
   telemetry:
     metrics:

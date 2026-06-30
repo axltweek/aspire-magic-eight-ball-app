@@ -30,4 +30,13 @@
     <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\..\build-base.ps1&quot;" />
   </Target>
 
+  <!-- Render the observability configs (*.template -> *.yaml) from ports.env,
+       the single source of truth, before the AppHost builds. Same guards. -->
+  <Target Name="RenderObservabilityConfigs" BeforeTargets="Build"
+          Condition="'$(OS)' == 'Windows_NT' AND '$(DesignTimeBuild)' != 'true'">
+    <!-- pwsh (PowerShell 7), not powershell (5.1): render-config.ps1 needs the
+         powershell-yaml module and PS7. -->
+    <Exec Command="pwsh -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\..\render-config.ps1&quot;" />
+  </Target>
+
 </Project>

@@ -1,3 +1,4 @@
+# SOURCE config. render-config.ps1 overrides listen/otlp ports from ports.env.
 server:
   http_listen_port: 3200
 distributor:

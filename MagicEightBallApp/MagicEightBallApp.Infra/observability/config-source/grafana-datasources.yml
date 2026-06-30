@@ -1,3 +1,4 @@
+# SOURCE config. render-config.ps1 overrides datasource URL ports from ports.env.
 apiVersion: 1
 datasources:
   - name: Prometheus

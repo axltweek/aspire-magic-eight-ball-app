@@ -1,17 +1,13 @@
+# SOURCE config. render-config.ps1 overrides scrape-target ports from ports.env.
 global:
   scrape_interval: 5s
-
 scrape_configs:
   - job_name: prometheus
     static_configs:
       - targets: ['localhost:9090']
-
-  # App metrics that arrived via OTLP and were re-exposed by the collector
   - job_name: otel-collector
     static_configs:
       - targets: ['otel-collector:8889']
-
-  # The collector's own health metrics
   - job_name: otel-collector-internal
     static_configs:
       - targets: ['otel-collector:8888']

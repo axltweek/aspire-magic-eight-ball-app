@@ -4,31 +4,43 @@ var builder = DistributedApplication.CreateBuilder(args);
 // docker-compose.yaml (+ .env) built from the resources below.
 builder.AddDockerComposeEnvironment("env");
 
+// ---- ports: single source of truth -------------------------------------
+// render-config.ps1 substitutes these same values into the *.yaml configs from
+// ports.env; here the AppHost reads that same file so its endpoint ports match
+// what the containers actually listen on. One file, both worlds.
+var ports = File.ReadAllLines(
+        Path.Combine(builder.AppHostDirectory, "..", "MagicEightBallApp.Infra", "observability", "ports.env"))
+    .Select(l => l.Trim())
+    .Where(l => l.Length > 0 && !l.StartsWith('#') && l.Contains('='))
+    .Select(l => l.Split('=', 2))
+    .ToDictionary(p => p[0].Trim(), p => int.Parse(p[1].Trim()));
+int Port(string key) => ports[key];
+
 // ---- Observability ------------------------------------------------------
 // Tempo: trace store (OTLP in on 4317, query API on 3200).
 var tempo = builder.AddContainer("tempo", "grafana/tempo", "2.6.1")
-    .WithBindMount("../MagicEightBallApp.Infra/observability/tempo.yaml",
+    .WithBindMount("../MagicEightBallApp.Infra/observability/generated/tempo.yaml",
                    "/etc/tempo.yaml", isReadOnly: true)
     .WithArgs("-config.file=/etc/tempo.yaml")
-    .WithEndpoint(targetPort: 3200, scheme: "http", name: "http")
-    .WithEndpoint(targetPort: 4317, scheme: "http", name: "otlp-grpc")
+    .WithEndpoint(targetPort: Port("TEMPO_HTTP_PORT"), scheme: "http", name: "http")
+    .WithEndpoint(targetPort: Port("TEMPO_OTLP_GRPC_PORT"), scheme: "http", name: "otlp-grpc")
     .WithLifetime(ContainerLifetime.Persistent);
 
 // Loki: log store. Uses the image's default config (OTLP at /otlp/v1/logs,
 // filesystem storage) -- no config file needed.
 var loki = builder.AddContainer("loki", "grafana/loki", "3.2.1")
-    .WithHttpEndpoint(targetPort: 3100, name: "http")
+    .WithHttpEndpoint(targetPort: Port("LOKI_PORT"), name: "http")
     .WithLifetime(ContainerLifetime.Persistent);
 
 // OTel Collector: receives OTLP from the app -> metrics to Prometheus,
 // traces to Tempo, logs to Loki.
 var collector = builder.AddContainer("otel-collector", "otel/opentelemetry-collector-contrib", "0.110.0")
-    .WithBindMount("../MagicEightBallApp.Infra/observability/otel-collector-config.yaml",
+    .WithBindMount("../MagicEightBallApp.Infra/observability/generated/otel-collector-config.yaml",
                    "/etc/otelcol-contrib/config.yaml", isReadOnly: true)
-    .WithEndpoint(targetPort: 4317, scheme: "http", name: "otlp-grpc")
-    .WithEndpoint(targetPort: 4318, scheme: "http", name: "otlp-http")
-    .WithEndpoint(targetPort: 8889, scheme: "http", name: "prom")
-    .WithEndpoint(targetPort: 8888, scheme: "http", name: "internal")
+    .WithEndpoint(targetPort: Port("OTEL_OTLP_GRPC_PORT"), scheme: "http", name: "otlp-grpc")
+    .WithEndpoint(targetPort: Port("OTEL_OTLP_HTTP_PORT"), scheme: "http", name: "otlp-http")
+    .WithEndpoint(targetPort: Port("OTEL_PROM_EXPORT_PORT"), scheme: "http", name: "prom")
+    .WithEndpoint(targetPort: Port("OTEL_INTERNAL_PORT"), scheme: "http", name: "internal")
     .WaitFor(tempo)
     .WaitFor(loki)
     .WithLifetime(ContainerLifetime.Persistent);
@@ -66,21 +78,30 @@ var edge = builder.AddDockerfile("edge", "../MagicEightBallApp.Infra/edge")
 // Prometheus: scrapes the collector's re-exposed metrics. External so you can
 // inspect scrape targets at /targets.
 var prometheus = builder.AddContainer("prometheus", "prom/prometheus", "v2.54.1")
-    .WithBindMount("../MagicEightBallApp.Infra/observability/prometheus.yml",
+    .WithBindMount("../MagicEightBallApp.Infra/observability/generated/prometheus.yml",
                    "/etc/prometheus/prometheus.yml", isReadOnly: true)
-    .WithHttpEndpoint(targetPort: 9090, name: "http")
+    .WithArgs(
+        "--config.file=/etc/prometheus/prometheus.yml",
+        "--storage.tsdb.path=/prometheus",
+        $"--web.listen-address=:{Port("PROMETHEUS_PORT")}")
+    .WithHttpEndpoint(targetPort: Port("PROMETHEUS_PORT"), name: "http")
     .WithExternalHttpEndpoints()
     .WaitFor(collector)
     .WithLifetime(ContainerLifetime.Persistent);
 
 // Grafana: dashboards over Prometheus (datasource + dashboard auto-provisioned).
 var grafana = builder.AddContainer("grafana", "grafana/grafana", "11.2.0")
-    .WithBindMount("../MagicEightBallApp.Infra/observability/grafana/provisioning",
-                   "/etc/grafana/provisioning", isReadOnly: true)
+    .WithBindMount("../MagicEightBallApp.Infra/observability/generated/grafana-datasources.yml",
+                   "/etc/grafana/provisioning/datasources/datasources.yml", isReadOnly: true)
+    .WithBindMount("../MagicEightBallApp.Infra/observability/grafana-dashboards/dashboards.yml",
+                   "/etc/grafana/provisioning/dashboards/dashboards.yml", isReadOnly: true)
+    .WithBindMount("../MagicEightBallApp.Infra/observability/grafana-dashboards/pipeline-health.json",
+                   "/etc/grafana/provisioning/dashboards/pipeline-health.json", isReadOnly: true)
     .WithEnvironment("GF_SECURITY_ADMIN_USER", "admin")
     .WithEnvironment("GF_SECURITY_ADMIN_PASSWORD", "admin")
     .WithEnvironment("GF_USERS_ALLOW_SIGN_UP", "false")
-    .WithHttpEndpoint(targetPort: 3000, name: "http")
+    .WithEnvironment("GF_SERVER_HTTP_PORT", Port("GRAFANA_PORT").ToString())
+    .WithHttpEndpoint(targetPort: Port("GRAFANA_PORT"), name: "http")
     .WithExternalHttpEndpoints()
     .WaitFor(prometheus)
     .WithLifetime(ContainerLifetime.Persistent);
