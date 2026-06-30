@@ -14,6 +14,13 @@ namespace MagicEightBallApp.ApiService.Infrastructure.Endpoints
         public async override Task HandleAsync(CancellationToken ct)
         {
             var prediction = MagicEightBallPrediction.AskForPrediction();
+
+            // Structured log: the named placeholders become fields/attributes,
+            // exported via OTLP -> collector -> Loki (queryable in Grafana).
+            Logger.LogInformation(
+                "Magic 8 ball answered {PredictionKind}: {PredictionText}",
+                prediction.Kind, prediction.Text);
+
             await Send.OkAsync(new AskMagicEightBallEndpointResponse
             {
                 PredictionKind = prediction.Kind.ToString(),

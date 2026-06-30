@@ -11,12 +11,14 @@ var tempo = builder.AddContainer("tempo", "grafana/tempo", "2.6.1")
                    "/etc/tempo.yaml", isReadOnly: true)
     .WithArgs("-config.file=/etc/tempo.yaml")
     .WithEndpoint(targetPort: 3200, scheme: "http", name: "http")
-    .WithEndpoint(targetPort: 4317, scheme: "http", name: "otlp-grpc");
+    .WithEndpoint(targetPort: 4317, scheme: "http", name: "otlp-grpc")
+    .WithLifetime(ContainerLifetime.Persistent);
 
 // Loki: log store. Uses the image's default config (OTLP at /otlp/v1/logs,
 // filesystem storage) -- no config file needed.
 var loki = builder.AddContainer("loki", "grafana/loki", "3.2.1")
-    .WithHttpEndpoint(targetPort: 3100, name: "http");
+    .WithHttpEndpoint(targetPort: 3100, name: "http")
+    .WithLifetime(ContainerLifetime.Persistent);
 
 // OTel Collector: receives OTLP from the app -> metrics to Prometheus,
 // traces to Tempo, logs to Loki.
@@ -28,7 +30,8 @@ var collector = builder.AddContainer("otel-collector", "otel/opentelemetry-colle
     .WithEndpoint(targetPort: 8889, scheme: "http", name: "prom")
     .WithEndpoint(targetPort: 8888, scheme: "http", name: "internal")
     .WaitFor(tempo)
-    .WaitFor(loki);
+    .WaitFor(loki)
+    .WithLifetime(ContainerLifetime.Persistent);
 
 var apiService = builder.AddProject<Projects.MagicEightBallApp_ApiService>("apiservice")
     .WithHttpHealthCheck("/health")
@@ -67,7 +70,8 @@ var prometheus = builder.AddContainer("prometheus", "prom/prometheus", "v2.54.1"
                    "/etc/prometheus/prometheus.yml", isReadOnly: true)
     .WithHttpEndpoint(targetPort: 9090, name: "http")
     .WithExternalHttpEndpoints()
-    .WaitFor(collector);
+    .WaitFor(collector)
+    .WithLifetime(ContainerLifetime.Persistent);
 
 // Grafana: dashboards over Prometheus (datasource + dashboard auto-provisioned).
 var grafana = builder.AddContainer("grafana", "grafana/grafana", "11.2.0")
@@ -78,6 +82,7 @@ var grafana = builder.AddContainer("grafana", "grafana/grafana", "11.2.0")
     .WithEnvironment("GF_USERS_ALLOW_SIGN_UP", "false")
     .WithHttpEndpoint(targetPort: 3000, name: "http")
     .WithExternalHttpEndpoints()
-    .WaitFor(prometheus);
+    .WaitFor(prometheus)
+    .WithLifetime(ContainerLifetime.Persistent);
 
 builder.Build().Run();
