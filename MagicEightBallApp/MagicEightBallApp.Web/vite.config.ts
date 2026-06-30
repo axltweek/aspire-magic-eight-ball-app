@@ -11,8 +11,10 @@ export default defineConfig({
     // so the dev server must listen exactly there or Aspire's proxy can't reach it.
     port: Number(process.env.PORT) || 5173,
     strictPort: true,
+    // No rewrite: forward /api/* as-is. The API uses UsePathBase("/api"),
+    // so it expects the /api prefix (matches the gateway's behaviour).
     proxy: apiTarget
-      ? { '/api': { target: apiTarget, changeOrigin: true, secure: false, rewrite: p => p.replace(/^\/api/, '') } }
+      ? { '/api': { target: apiTarget, changeOrigin: true, secure: false } }
       : undefined,
   },
 });

@@ -26,9 +26,11 @@ server {
         proxy_set_header X-Forwarded-Proto $scheme;
     }
 
-    # /api -> the API service (strip the /api prefix, like the dev Vite proxy)
+    # /api -> the API service. We KEEP the /api prefix now (no strip); the API
+    # uses UsePathBase("/api"), so it expects /api/... . This makes Scalar/OpenAPI
+    # reachable + correct through the gateway.
     location /api/ {
-        proxy_pass ${APISERVICE_HTTP}/;
+        proxy_pass ${APISERVICE_HTTP};   # no trailing slash -> keep the /api prefix
         proxy_set_header Host              $http_host;
         proxy_set_header X-Real-IP         $remote_addr;
         proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;

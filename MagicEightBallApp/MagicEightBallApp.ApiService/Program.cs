@@ -21,6 +21,13 @@ builder.Services.AddFastEndpoints();
 
 var app = builder.Build();
 
+// Serve everything under /api so the app sits cleanly behind the gateway's
+// /api prefix (gateway + dev proxy now forward /api/* WITHOUT stripping).
+// Result: routes, OpenAPI doc, and Scalar all live under /api, and the
+// generated OpenAPI server URL includes /api -> Scalar's "try it" calls the
+// correct path through the gateway.
+app.UsePathBase("/api");
+
 // Configure the HTTP request pipeline.
 app.UseExceptionHandler();
 
